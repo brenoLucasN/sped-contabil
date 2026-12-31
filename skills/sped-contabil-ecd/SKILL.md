@@ -1,6 +1,6 @@
 ---
 name: sped-contabil-ecd
-description: Gera, confere e corrige o SPED Contábil (ECD, Escrituração Contábil Digital, Leiaute 9, livro G) a partir de planilha, CSV, balancete ou exportação de ERP. Use sempre que o usuário falar em SPED Contábil, ECD, livro diário digital, PGE ou PVA da ECD, erro de validação em registros como I050, I051, I155, I200, I250, I355, J100, J150 ou J930, plano de contas referencial, ou quiser montar, revisar, resumir ou virar o ano de um arquivo ECD, mesmo que não cite a sigla, não saiba por onde começar ou só tenha parte dos dados: a skill conduz um setup inicial e pede o que falta. Não use para EFD ICMS/IPI, EFD-Contribuições, ECF ou eSocial.
+description: Gera, confere e corrige o SPED Contábil (ECD, Escrituração Contábil Digital, Leiaute 9, livro G) a partir de planilha, CSV, balancete ou exportação de ERP. Use sempre que o usuário falar em SPED Contábil, ECD, livro diário digital, PGE ou PVA da ECD, erro de validação em registros como I050, I051, I155, I200, I250, I355, J100, J150 ou J930, plano de contas referencial, ou quiser montar, revisar, resumir ou virar o ano de um arquivo ECD, mesmo que não cite a sigla, não saiba por onde começar ou só tenha parte dos dados, porque a skill conduz um setup inicial e pede o que falta. Não use para EFD ICMS/IPI, EFD-Contribuições, ECF ou eSocial.
 ---
 
 # SPED Contábil (ECD)
