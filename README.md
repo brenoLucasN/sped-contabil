@@ -21,18 +21,6 @@ Na conversa, fica mais ou menos assim:
 
 Ele aponta a diferença e pergunta. Não inventa lançamento para fechar.
 
-## Não precisa ter tudo pronto
-
-Diga *"quero fazer minha ECD"* e mande o que tiver, mesmo pela metade. O Claude:
-
-1. faz algumas perguntas rápidas: regime, período, se há ECD anterior e de onde vêm os lançamentos;
-2. mostra quantas das 6 etapas já estão prontas;
-3. pede o que falta aos poucos e diz onde encontrar cada coisa.
-
-> **Claude:** Já temos 4 de 6 etapas. Não achei nenhum lançamento em maio. Ficou faltando na exportação ou a empresa não teve movimento?
-
-O arquivo só é gerado quando não há pendência. Se precisar parar, guarde a planilha de andamento e anexe outro dia para continuar.
-
 ## Como começar
 
 1. **Instale.** No Claude, pelo navegador ou app de computador, abra **Plugins › Add › Add marketplace** e cole:
@@ -45,12 +33,44 @@ O arquivo só é gerado quando não há pendência. Se precisar parar, guarde a 
 
 Quer só experimentar? Peça: *"mostra um exemplo de ECD com uma empresa fictícia"*.
 
-## O que ele vai pedir
+## Ele conduz você, passo a passo
 
-- A ECD do ano anterior, se existir. É o que mais economiza tempo.
-- Os lançamentos do período, com data, conta, valor, débito ou crédito e histórico.
-- A conta do patrimônio líquido que recebe o lucro ou prejuízo.
-- Os dados do contador (CPF, CRC e certidão) e do responsável pela empresa.
+Não precisa ter tudo pronto. Mande o que tiver, mesmo pela metade.
+
+Primeiro, o Claude olha os arquivos e pergunta só o que não encontrou neles: regime tributário, período, se existe ECD anterior e de onde vêm os lançamentos. Depois, vai pedindo o que falta, no máximo três coisas por vez, até completar 6 etapas:
+
+| Etapa | O que precisa | Onde costuma estar |
+|---|---|---|
+| 1. Empresa e período | CNPJ, NIRE (se houver), município, regime e datas | Cartão do CNPJ, contrato social, último livro Diário |
+| 2. Plano de contas | Código, nome, hierarquia e natureza das contas | Sistema contábil ou ECD anterior |
+| 3. Saldos de abertura | Saldo de cada conta no início do período | Balancete de fechamento anterior ou ECD anterior |
+| 4. Lançamentos | Data, conta, valor, débito ou crédito e histórico | Diário ou razão, em Excel ou CSV |
+| 5. Encerramento | A conta do PL que recebe o lucro ou prejuízo | Com o contador |
+| 6. Assinaturas | Dados do contador, com CRC, e do responsável | Contador e empresa; certidão no site do CRC |
+
+**Atalho:** a ECD do ano anterior adianta quase todas as etapas de uma vez. Se tiver, comece por ela.
+
+> **Claude:** Recebi o plano de contas e o Diário. Já temos 4 de 6 etapas. Não achei nenhum lançamento em maio. Ficou faltando na exportação ou a empresa não teve movimento?
+
+**Precisou parar?** Peça a planilha de andamento e guarde. Outro dia, anexe em um chat novo e continue de onde estava.
+
+## O que ele percebe sozinho
+
+**Só gera o arquivo depois que você resolver ou confirmar:**
+
+- mês sem nenhum lançamento
+- falta de saldos de abertura
+- lançamento ou saldos de abertura que não fecham
+- conta usada que não está no plano de contas
+- dados da empresa, do contador ou do responsável incompletos
+- empresa do Simples, que em geral é dispensada da ECD
+
+**Pergunta, mas não trava:**
+
+- despesa que aparece quase todo mês e some em um ("esqueceram o aluguel de maio?")
+- mês com movimento bem abaixo do normal
+- certidão do CRC vencida
+- conta do ativo com saldo credor, como caixa negativo
 
 ## Antes de entregar
 
@@ -77,6 +97,25 @@ Se a sua empresa precisa de algum desses itens, parte pode ser completada direto
 A ECD traz a contabilidade inteira da empresa. Os cálculos não enviam nada para outros sites, mas o que você anexa na conversa passa pelo Claude e segue as configurações da sua conta. Verifique se isso está de acordo com o que você combinou com o cliente.
 
 Se for relatar um problema aqui no GitHub, **não anexe arquivos reais**.
+
+## Atualizações
+
+- **No navegador ou app de computador:** na página de plugins, use **Check for updates** no marketplace, ou ligue **Sync automatically** para receber sozinho.
+- **No Claude Code:** `claude plugin update sped-contabil-ecd@sped-contabil`
+
+## O que já foi testado
+
+| Teste | Situação |
+|---|---|
+| Ano completo de uma empresa fictícia, com virada para o ano seguinte | ✅ Feito |
+| 23 erros colocados de propósito em uma ECD | ✅ Todos encontrados |
+| 23 situações de preenchimento, a maioria com dados faltando | ✅ Todas como esperado |
+| 100 mil lançamentos em um só arquivo | ✅ Gerado em cerca de 8 segundos |
+| Importação e validação no PGE da Receita | ⏳ Falta |
+| Dados exportados de um sistema contábil real | ⏳ Falta |
+| Uso por profissionais de contabilidade | ⏳ Falta |
+
+Fez algum dos que faltam? Conte como foi em uma [issue](https://github.com/brenoLucasN/sped-contabil/issues), sem anexar dados reais.
 
 ---
 
