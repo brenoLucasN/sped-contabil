@@ -9,7 +9,7 @@ Você entrega o plano de contas e os lançamentos. O Claude monta a ECD, confere
 | Você tem | Você pede | Você recebe |
 |---|---|---|
 | A ECD do ano passado | "Aproveita esta ECD para começar 2026" | Planilha com plano de contas, plano referencial, saldos de abertura e signatários já preenchidos |
-| Lançamentos em Excel ou CSV | "Gera minha ECD" | Arquivo `.txt` para importar no PGE, com balanço e DRE montados |
+| Lançamentos em Excel ou CSV | "Gera minha ECD" | Planilha organizada para conferir e arquivo `.txt` para importar no PGE, com balanço e DRE montados |
 | Uma ECD do seu sistema | "Confere este arquivo" | Lista de erros com a conta, o mês e como corrigir |
 | Uma ECD que você não conhece | "Resume esta ECD" | Balanço, DRE e movimento mês a mês |
 
@@ -52,7 +52,25 @@ Primeiro, o Claude olha os arquivos e pergunta só o que não encontrou neles: r
 
 > **Claude:** Recebi o plano de contas e o Diário. Já temos 4 de 6 etapas. Não achei nenhum lançamento em maio. Ficou faltando na exportação ou a empresa não teve movimento?
 
-**Precisou parar?** Peça a planilha de andamento e guarde. Outro dia, anexe em um chat novo e continue de onde estava.
+## A planilha é a base da ECD
+
+Tudo que você envia é organizado em uma planilha, e **o arquivo final sai direto dela**:
+
+> seus arquivos → **planilha** → arquivo da ECD (`.txt`) → PGE
+
+Corrigiu um valor na planilha? Peça para gerar de novo, e a ECD muda junto. Você não precisa montá-la: o Claude preenche e entrega para você conferir.
+
+A aba **Início** mostra o que está pronto, o que falta e onde encontrar:
+
+![Aba Início, com o andamento de cada etapa](docs/img/inicio.png)
+
+Nas outras abas, os totais conferem débito e crédito, e conta que não existe no plano fica em vermelho:
+
+![Aba Lançamentos, com totais e uma conta não cadastrada em destaque](docs/img/lancamentos.png)
+
+**Precisou parar?** Guarde a planilha. Outro dia, anexe em um chat novo e continue de onde estava.
+
+*Imagens com dados de uma empresa fictícia.*
 
 ## O que ele percebe sozinho
 
@@ -110,7 +128,7 @@ Se for relatar um problema aqui no GitHub, **não anexe arquivos reais**.
 | Ano completo de uma empresa fictícia, com virada para o ano seguinte | ✅ Feito |
 | 23 erros colocados de propósito em uma ECD | ✅ Todos encontrados |
 | 23 situações de preenchimento, a maioria com dados faltando | ✅ Todas como esperado |
-| 100 mil lançamentos em um só arquivo | ✅ Gerado em cerca de 8 segundos |
+| 100 mil lançamentos em um só arquivo | ✅ Gerado em cerca de 10 segundos |
 | Importação e validação no PGE da Receita | ⏳ Falta |
 | Dados exportados de um sistema contábil real | ⏳ Falta |
 | Uso por profissionais de contabilidade | ⏳ Falta |

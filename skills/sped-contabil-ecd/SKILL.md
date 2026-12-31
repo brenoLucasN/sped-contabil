@@ -13,7 +13,8 @@ Os comandos usam `python scripts/ecd.py`. Dependência: `openpyxl`.
 |---|---|
 | Tem a ECD do ano anterior (caminho mais curto) | `aproveitar ECD_anterior.txt entrada.xlsx` |
 | Começa do zero | `modelo entrada.xlsx` |
-| Saber o que falta, a qualquer momento | `pendencias entrada.xlsx` |
+| Levar dados convertidos para a planilha | `preencher entrada.xlsx PASTA_CSV [--acrescentar]` |
+| Saber o que falta e atualizar a aba Início | `pendencias entrada.xlsx` |
 | Gerar o arquivo | `gerar entrada.xlsx ECD.txt` |
 | Conferir um arquivo de qualquer sistema | `validar ECD.txt --json erros.json` |
 | Ver balanço, DRE e movimento | `resumo ECD.txt` |
@@ -45,15 +46,15 @@ O que fazer com as respostas:
 - Entregou e não acha: o arquivo pode estar com o contador anterior, na pasta do PGE ou no ReceitanetBX.
 - Só tem balancete: explique que a ECD exige os lançamentos um a um e que é preciso exportar o Diário ou o razão.
 
-**Crie a planilha logo depois da triagem**, com `aproveitar` ou `modelo`, e grave cada resposta nela. A planilha guarda o andamento: se a conversa parar, a pessoa anexa a planilha em outro dia e você continua de onde estava.
+**Crie a planilha logo depois da triagem**, com `aproveitar` ou `modelo`, e grave cada resposta nela. A planilha é a fonte da ECD: o `.txt` sai só do que está nela, e corrigir ali e gerar de novo muda o arquivo. Diga isso à pessoa na primeira entrega, porque costuma haver dúvida se ela é só um resumo. Ela também guarda o andamento: se a conversa parar, a pessoa anexa a planilha em outro dia e você continua de onde estava.
 
 ### 2. Conduzir até completar
 
 Repita este ciclo a cada resposta ou arquivo novo:
 
-1. Converta o que chegou para a planilha (nomes de coluna em `scripts/entrada.py`).
-2. Rode `pendencias`.
-3. Responda curto: o que entendeu do que ela mandou, quantas etapas estão prontas e o próximo pedido.
+1. Converta o que chegou em CSVs, um por aba (`empresa.csv`, `contas.csv`, `saldos_iniciais.csv`, `lancamentos.csv`, `signatarios.csv`), com as chaves de `COLUNAS` em `scripts/entrada.py` como cabeçalho. Em `empresa.csv`, use `campo` e `valor`, só com o que mudou.
+2. Rode `preencher`, que mantém o visual e já mostra as pendências. Use `--acrescentar` quando chegarem mais meses. Não escreva na planilha célula a célula.
+3. Responda curto: o que entendeu do que ela mandou, quantas etapas estão prontas e o próximo pedido. Envie a planilha quando houver algo novo para ela conferir. Se ela devolver a planilha editada, use essa versão e rode `pendencias`.
 
 Peça no máximo três coisas por vez, começando pela etapa que aparece em PRÓXIMO PASSO, e diga onde encontrar cada uma. A lista inteira só no começo, se ela pedir, ou se quiser repassar ao cliente.
 
@@ -72,7 +73,7 @@ Se a pessoa não souber responder, diga a quem perguntar e siga com o que não d
 
 Regras de preenchimento:
 
-- `lancamentos`: uma linha por partida, com valor positivo e D ou C. Exportações com colunas débito/crédito na mesma linha viram duas partidas. Para volumes grandes, use uma pasta com um CSV por aba.
+- `lancamentos`: uma linha por partida, com `debito` ou `credito` preenchido, sempre positivo. Exportações com conta devedora e credora na mesma linha viram duas partidas. Acima de uns 50 mil lançamentos, gere direto da pasta de CSVs, sem planilha.
 - Códigos de conta ficam como texto. O Excel transforma 1.10 em 1.1, e o script recusa em vez de adivinhar.
 - `contas`: natureza 01 ativo, 02 passivo, 03 PL, 04 resultado, 05 compensação. Contas patrimoniais analíticas precisam ter nível 4 ou maior (4, 5...).
 - `demonstracoes` é opcional. Vazia, o balanço e a DRE seguem o plano de contas no nível `nivel_demonstracao`. Preenchida, manda na estrutura, e cada conta com saldo precisa de `cod_agl`.

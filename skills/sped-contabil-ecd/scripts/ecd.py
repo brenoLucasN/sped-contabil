@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""SPED Contábil (ECD, Leiaute 9): modelo, aproveitar, pendencias, gerar, validar, resumo.
+"""SPED Contábil (ECD, Leiaute 9): modelo, aproveitar, preencher, pendencias, gerar, validar, resumo.
 
   python ecd.py modelo entrada.xlsx [--exemplo]
   python ecd.py aproveitar ECD_anterior.txt entrada.xlsx
+  python ecd.py preencher entrada.xlsx PASTA_CSV [--acrescentar]
   python ecd.py pendencias entrada.xlsx
   python ecd.py gerar entrada.xlsx ECD.txt [--encerrar CONTA_PL] [--trimestral] [--so-movimentadas] [--anterior ECD_anterior.txt]
   python ecd.py validar ECD.txt [--json saida.json]
@@ -18,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import entrada
 import gerar as G
 from comum import ErroEntrada, brl, ler_dma
+import painel
 import pendencias as P
 from validar import Rel, analisar, imprimir
 
@@ -29,9 +31,19 @@ def cmd_modelo(a):
         entrada.gravar(a.saida, dados())
     else:
         entrada.gravar(a.saida, {"empresa": entrada.empresa_padrao()})
+    andamento(a.saida)
     print(f"Planilha criada: {a.saida}")
     if not a.exemplo:
         print("Próximo passo: preencher o que já se sabe e rodar 'pendencias' para ver o que falta.")
+
+
+def andamento(caminho):
+    """Avalia as etapas e atualiza a aba Início."""
+    L = G.carregar(caminho); et = P.avaliar(L)
+    aviso = painel.atualizar(caminho, et, L)
+    if aviso:
+        print("AVISO:", aviso)
+    return et
 
 
 def novo(caminho):
@@ -70,6 +82,7 @@ def cmd_aproveitar(a):
         sig.append((s[1], s[2], s[4], s[3], s[5], s[8], s[6], s[7], s[9], v, s[11]))
     entrada.gravar(a.saida, dict(empresa=entrada.empresa_padrao(emp), contas=contas, saldos_iniciais=sal,
                                  centros_custo=list(e.ccustos.items()), signatarios=sig))
+    andamento(a.saida)
     print(f"Planilha criada: {a.saida}\n  {len(contas)} contas, {len(sal)} saldos de abertura em {ini:%d/%m/%Y}, livro nº {emp['num_ord']}")
     if sum(v[3] for v in e.periodos[-1]["saldos"].values()):
         print("  ATENÇÃO: os saldos finais da ECD anterior não fecham")
@@ -85,9 +98,41 @@ def cmd_aproveitar(a):
     print("  Confirme se regime, signatários e certidão do CRC continuam valendo. Depois rode 'pendencias'.")
 
 
+def cmd_preencher(a):
+    """Leva CSVs já convertidos para a planilha. Substitui a aba, ou acrescenta com --acrescentar."""
+    import openpyxl
+    novos, atual = entrada.ler(a.pasta), entrada.ler(a.entrada)
+    if novos["_problemas"]:
+        raise ErroEntrada("nada foi gravado:\n  - " + "\n  - ".join(m for _, m in novos["_problemas"][:30]))
+    abas = [t for t in entrada.ABAS if novos[t]]
+    if not abas:
+        raise ErroEntrada(f"nenhum CSV com dados em {a.pasta} (nomes aceitos: {', '.join(entrada.ABAS)})")
+    wb = openpyxl.load_workbook(a.entrada); antiga = entrada.INICIO not in wb.sheetnames
+    fx = painel.formulas_do_usuario(wb)
+    if fx:
+        raise ErroEntrada(f"há fórmulas nos dados da planilha ({', '.join(fx[:5])}); cole como valores antes, para não perder o resultado")
+    for t in abas:
+        if t == "empresa":                   # campo a campo: só muda o que veio
+            v = {x["campo"]: x["valor"] for x in atual[t]} | {x["campo"]: x["valor"] for x in novos[t]}
+            atual[t] = [dict(campo=k, valor=y) for k, y in v.items()]
+        elif a.acrescentar:
+            if t == "lancamentos":
+                rep = {str(x.get("numero")) for x in atual[t]} & {str(x.get("numero")) for x in novos[t]}
+                if rep:
+                    raise ErroEntrada(f"{len(rep)} número(s) de lançamento já existem na planilha ({', '.join(sorted(rep)[:8])}). "
+                                      "São repetidos, ou a numeração recomeça a cada mês? Nada foi gravado")
+            atual[t] += novos[t]
+        else:
+            atual[t] = novos[t]
+    so = None if antiga else set(abas) | ({"saldos_iniciais", "lancamentos"} if "contas" in abas else set())
+    entrada.gravar(a.entrada, atual, so)
+    et = andamento(a.entrada)
+    print("Planilha atualizada: " + ", ".join(f"{entrada.TITULOS[t][0]} ({len(novos[t])} linha(s){' acrescentadas' if a.acrescentar and t != 'empresa' else ''})" for t in abas) + "\n")
+    P.imprimir(et)
+
+
 def cmd_pendencias(a):
-    L = G.carregar(a.entrada)
-    return P.imprimir(P.avaliar(L))
+    return P.imprimir(andamento(a.entrada))
 
 
 def cmd_gerar(a):
@@ -163,6 +208,7 @@ def main():
     s = p.add_subparsers(dest="cmd", required=True)
     x = s.add_parser("modelo"); x.add_argument("saida"); x.add_argument("--exemplo", action="store_true"); x.set_defaults(f=cmd_modelo)
     x = s.add_parser("aproveitar"); x.add_argument("arquivo"); x.add_argument("saida"); x.set_defaults(f=cmd_aproveitar)
+    x = s.add_parser("preencher"); x.add_argument("entrada"); x.add_argument("pasta"); x.add_argument("--acrescentar", action="store_true"); x.set_defaults(f=cmd_preencher)
     x = s.add_parser("pendencias"); x.add_argument("entrada"); x.set_defaults(f=cmd_pendencias)
     x = s.add_parser("gerar"); x.add_argument("entrada"); x.add_argument("saida"); x.add_argument("--encerrar", metavar="CONTA_PL")
     x.add_argument("--trimestral", action="store_true"); x.add_argument("--so-movimentadas", action="store_true")

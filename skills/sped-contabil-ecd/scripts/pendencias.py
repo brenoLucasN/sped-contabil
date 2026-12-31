@@ -10,7 +10,7 @@ import statistics
 
 import gerar as G
 from comum import ErroEntrada, UF_IBGE, brl, cnpj_ok, cpf_ok, meses, para_data, sem_acento, serial_excel, so_doc
-from entrada import txt
+from entrada import TITULOS, txt
 
 SIM = ("s", "sim", "x", "1")
 
@@ -34,6 +34,11 @@ def agrupar(msgs, limite=12):
     out = []
     for m, ls in g.items():
         ls = [x for x in ls if x]
+        a, _, resto = m.partition(":")
+        if a in ("centros_custo", "demonstracoes"):
+            m = f"{TITULOS[a][0]}:{resto}"
+        elif a in TITULOS:                  # a etapa já diz de qual aba se trata
+            m = resto.strip()
         out.append(m + (f" (linha {ls[0]}{f' e mais {len(ls) - 1}' if len(ls) > 1 else ''})" if ls else ""))
     return out[:limite] + ([f"... e mais {len(out) - limite} tipo(s) de problema"] if len(out) > limite else [])
 
@@ -42,7 +47,8 @@ def confirmados(v):
     v = serial_excel(v)
     if isinstance(v, (dt.date, dt.datetime)):        # o Excel transforma 05/2026 em data
         return {(v.year, v.month)}
-    return {(int(a), int(m)) for m, a in re.findall(r"(\d{1,2})/(\d{4})", str(v or ""))}
+    s = str(v or "")
+    return {(int(a), int(m)) for m, a in re.findall(r"(\d{1,2})/(\d{4})", s)} | {(int(a), int(m)) for a, m in re.findall(r"(\d{4})-(\d{2})", s)}
 
 
 def avaliar(L, tem_anterior=False):
@@ -74,7 +80,7 @@ def avaliar(L, tem_anterior=False):
     reg = sem_acento(emp("regime"))
     if "simples" in reg or "mei" in reg.split():
         e.confirmar.append("empresa do Simples em geral é dispensada da ECD. Confirmar com o contador que ela precisa ou quer entregar "
-                           "e então escrever o motivo no campo regime (ex.: Simples - entrega voluntária)")
+                           "e então trocar o regime para Simples - entrega voluntária")
         if re.search(r"volunt|aporte|obrig|confirm", reg):
             e.confirmar.pop()
     ref = sem_acento(emp("cod_plan_ref"))
@@ -109,7 +115,7 @@ def avaliar(L, tem_anterior=False):
     elif sem_acento(emp("sem_saldo_abertura")) in SIM or emp("ind_sit_ini_per") == "1":
         e.ok.append("confirmado: a empresa começa sem saldos")
     elif not e.falta:
-        e.confirmar.append("não há nenhum saldo de abertura. A empresa foi aberta neste período? Se sim, gravar S em sem_saldo_abertura. "
+        e.confirmar.append("não há nenhum saldo de abertura. A empresa foi aberta neste período? Se sim, marcar Começa sem saldos na aba Empresa. "
                            "Se não, faltam os saldos do último dia do período anterior")
     if L.ini and L.contas and any(L.contas.get(k[0], {}).get("nat") == "04" for k in L.ini) and L.dt_ini and (L.dt_ini.month, L.dt_ini.day) == (1, 1):
         e.revisar.append("há saldo de abertura em conta de receita ou despesa em 01/01: o ano anterior foi encerrado?")
@@ -171,11 +177,11 @@ def avaliar(L, tem_anterior=False):
         e.ok.append(f"{len(L.sig)} signatários")
 
     # 7 ---------------------------------------------------------------- referencial (não bloqueia)
-    e = nova("Plano de contas referencial", "ECD ou ECF anterior, ou tabela oficial no portal do SPED")
+    e = nova("Plano referencial", "ECD ou ECF anterior, ou tabela oficial no portal do SPED")
     if ref in ("nao", "n"):
         e.ok.append("decidido: não mapear agora (ficará para a ECF)")
     elif not ref:
-        e.revisar.append("decidir se o mapeamento entra agora (adianta a ECF) ou fica para depois; gravar o número do plano ou nao em cod_plan_ref")
+        e.revisar.append("decidir se o mapeamento entra agora (adianta a ECF) ou fica para depois; escolher em Plano referencial, na aba Empresa")
     else:
         sem = [c for c in L.contas.values() if c["tipo"] == "A" and not c["ref"]]
         if sem:
@@ -200,7 +206,7 @@ def movimento(L, e, conf):
     vazios = [m for m in ms if not tot[m] and m not in conf]
     if vazios:
         e.confirmar.append(f"nenhum lançamento em {', '.join(map(nome, vazios))}. Ficou faltando na exportação ou a empresa não teve movimento? "
-                           "Se não teve, gravar os meses em meses_sem_movimento")
+                           "Se não teve, informar os meses em Meses sem movimento, na aba Empresa")
     contra = [m for m in ms if tot[m] and m in conf]
     if contra:
         e.revisar.append(f"{', '.join(map(nome, contra))}: marcado como sem movimento, mas tem lançamentos")

@@ -1,7 +1,7 @@
 {
   "name": "sped-contabil-ecd",
   "displayName": "SPED Contábil (ECD)",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Gera, confere e corrige o SPED Contábil (ECD, Leiaute 9, livro G) a partir de planilha, CSV ou exportação de ERP.",
   "author": { "name": "Breno Lucas", "url": "https://github.com/brenoLucasN" },
   "homepage": "https://github.com/brenoLucasN/sped-contabil",
