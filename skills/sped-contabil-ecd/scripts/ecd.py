@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""SPED Contábil (ECD, Leiaute 9): modelo, aproveitar, gerar, validar, resumo.
+"""SPED Contábil (ECD, Leiaute 9): modelo, aproveitar, pendencias, gerar, validar, resumo.
 
   python ecd.py modelo entrada.xlsx [--exemplo]
   python ecd.py aproveitar ECD_anterior.txt entrada.xlsx
+  python ecd.py pendencias entrada.xlsx
   python ecd.py gerar entrada.xlsx ECD.txt [--encerrar CONTA_PL] [--trimestral] [--so-movimentadas] [--anterior ECD_anterior.txt]
   python ecd.py validar ECD.txt [--json saida.json]
   python ecd.py resumo ECD.txt
@@ -17,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import entrada
 import gerar as G
 from comum import ErroEntrada, brl, ler_dma
+import pendencias as P
 from validar import Rel, analisar, imprimir
 
 
@@ -28,6 +30,8 @@ def cmd_modelo(a):
     else:
         entrada.gravar(a.saida, {"empresa": entrada.empresa_padrao()})
     print(f"Planilha criada: {a.saida}")
+    if not a.exemplo:
+        print("Próximo passo: preencher o que já se sabe e rodar 'pendencias' para ver o que falta.")
 
 
 def novo(caminho):
@@ -51,7 +55,13 @@ def cmd_aproveitar(a):
     emp = dict(nome=c[4], cnpj=c[5], uf=c[6], ie=c[7], cod_mun=c[8], im=c[9], nire=t[6], municipio=t[10],
                dt_arq=f"{arq:%d/%m/%Y}" if arq else "", dt_ini=f"{ini:%d/%m/%Y}", dt_fin=f"{fim:%d/%m/%Y}",
                dt_ex_social=f"{ex:%d/%m/%Y}", num_ord=str(int(t[2]) + 1), nat_livr=t[3], cod_plan_ref=c[22],
-               ind_grande_porte=c[15], ind_centralizada=c[20])
+               ind_grande_porte=c[15], ind_centralizada=c[20],
+               regime={"1": "Lucro Real", "2": "Lucro Presumido"}.get(c[22], ""))
+    pl = {c for _, c, _ in e.enc if e.contas.get(c, {}).get("nat") == "03"}
+    if len(pl) == 1:                         # a mesma conta que recebeu o resultado no ano anterior
+        emp["conta_resultado"] = pl.pop()
+    if len(e.i350) > 1:
+        emp["encerramento"] = "trimestral"
     contas = [(x["cod"], x["nome"], x["nat"], x["tipo"], x["sup"], x["ref"][0][1] if x["ref"] else "", "") for x in e.contas.values()]
     sal = [(k[0], k[1], abs(v[3]) / 100, "D" if v[3] > 0 else "C") for k, v in e.periodos[-1]["saldos"].items() if v[3]]
     sig = []
@@ -72,11 +82,22 @@ def cmd_aproveitar(a):
             print(f"  ATENÇÃO: a ECD anterior tem {nome} ({r}), que a planilha não carrega")
     if any(x[0] != "00" for x in e.inscr):
         print("  ATENÇÃO: a ECD anterior tem inscrição em outra entidade (0007), que a planilha não carrega")
-    print("  Falta: preencher lancamentos e conferir empresa e signatarios (certidão do CRC vence).")
+    print("  Confirme se regime, signatários e certidão do CRC continuam valendo. Depois rode 'pendencias'.")
+
+
+def cmd_pendencias(a):
+    L = G.carregar(a.entrada)
+    return P.imprimir(P.avaliar(L))
 
 
 def cmd_gerar(a):
     L = G.carregar(a.entrada); dre = {}
+    if a.encerrar:
+        L.conta_res = a.encerrar
+    et = P.avaliar(L, bool(a.anterior))
+    if any(e.bloqueia for e in et):
+        P.imprimir(et)
+        raise ErroEntrada("arquivo NÃO gerado: resolva as pendências acima")
     if a.anterior:
         e = analisar(a.anterior, Rel())
         ant = {k: v[3] for k, v in e.periodos[-1]["saldos"].items() if v[3]}
@@ -92,17 +113,12 @@ def cmd_gerar(a):
                                   "\n  - ".join(f"{k[0]}: anterior {brl(x)} {'D' if x > 0 else 'C'}, atual {brl(y)} {'D' if y > 0 else 'C'}" for k, x, y in dif[:30]))
         if e.dem:
             dre = {l["cod"]: l["fin"] for l in e.dem[-1]["dre"]}
-    if a.trimestral and not a.encerrar:
-        raise ErroEntrada("--trimestral só funciona junto com --encerrar")
-    if a.encerrar:
+    tem_e = any(l["tipo"] == "E" for l in L.lctos)
+    if a.encerrar or (L.conta_res and not tem_e and L.dt_ini <= L.dt_ex <= L.dt_fin):
         datas = {L.dt_ex}
-        if a.trimestral:
+        if a.trimestral or str(L.emp["encerramento"]).strip().lower().startswith("t"):
             datas |= {b for _, b in G.meses(L.dt_ini, L.dt_fin) if b.month % 3 == 0}
-        G.encerrar(L, a.encerrar, {d for d in datas if L.dt_ini <= d <= L.dt_fin})
-    elif L.dt_ini <= L.dt_ex <= L.dt_fin and not any(l["tipo"] == "E" for l in L.lctos):
-        if any(v and L.contas[k[0]]["nat"] == "04" for k, v in G.saldo_ate(L, L.dt_ex).items()):
-            raise ErroEntrada("faltam os lançamentos de encerramento do resultado (tipo E). Inclua-os na planilha ou use "
-                              "--encerrar CONTA, com a conta de PL que recebe o resultado (ex.: lucros acumulados)")
+        G.encerrar(L, L.conta_res, {d for d in datas if L.dt_ini <= d <= L.dt_fin})
     regs = G.montar(L, a.so_movimentadas, dre)
     G.salvar(regs, a.saida)
     print(f"Arquivo gerado: {a.saida} ({len(regs)} linhas, {len(L.lctos)} lançamentos)")
@@ -147,6 +163,7 @@ def main():
     s = p.add_subparsers(dest="cmd", required=True)
     x = s.add_parser("modelo"); x.add_argument("saida"); x.add_argument("--exemplo", action="store_true"); x.set_defaults(f=cmd_modelo)
     x = s.add_parser("aproveitar"); x.add_argument("arquivo"); x.add_argument("saida"); x.set_defaults(f=cmd_aproveitar)
+    x = s.add_parser("pendencias"); x.add_argument("entrada"); x.set_defaults(f=cmd_pendencias)
     x = s.add_parser("gerar"); x.add_argument("entrada"); x.add_argument("saida"); x.add_argument("--encerrar", metavar="CONTA_PL")
     x.add_argument("--trimestral", action="store_true"); x.add_argument("--so-movimentadas", action="store_true")
     x.add_argument("--anterior", metavar="ECD"); x.set_defaults(f=cmd_gerar)

@@ -21,6 +21,18 @@ Na conversa, fica mais ou menos assim:
 
 Ele aponta a diferença e pergunta. Não inventa lançamento para fechar.
 
+## Não precisa ter tudo pronto
+
+Diga *"quero fazer minha ECD"* e mande o que tiver, mesmo pela metade. O Claude:
+
+1. faz algumas perguntas rápidas: regime, período, se há ECD anterior e de onde vêm os lançamentos;
+2. mostra quantas das 6 etapas já estão prontas;
+3. pede o que falta aos poucos e diz onde encontrar cada coisa.
+
+> **Claude:** Já temos 4 de 6 etapas. Não achei nenhum lançamento em maio. Ficou faltando na exportação ou a empresa não teve movimento?
+
+O arquivo só é gerado quando não há pendência. Se precisar parar, guarde a planilha de andamento e anexe outro dia para continuar.
+
 ## Como começar
 
 1. **Instale.** No Claude, pelo navegador ou app de computador, abra **Plugins › Add › Add marketplace** e cole:
@@ -29,11 +41,11 @@ Ele aponta a diferença e pergunta. Não inventa lançamento para fechar.
    ```
    Depois, adicione o plugin **SPED Contábil (ECD)** que aparece na lista.
 2. **Libere os cálculos.** Em **Configurações › Capacidades**, deixe ligada a opção "Code execution and file creation" (em algumas contas, "Create and edit files").
-3. **Converse.** Abra um chat, anexe seus arquivos e escreva o que precisa, com suas palavras.
+3. **Converse.** Abra um chat e escreva *"quero fazer minha ECD"*. Se já tiver arquivos, anexe.
 
 Quer só experimentar? Peça: *"mostra um exemplo de ECD com uma empresa fictícia"*.
 
-## O que ter em mãos
+## O que ele vai pedir
 
 - A ECD do ano anterior, se existir. É o que mais economiza tempo.
 - Os lançamentos do período, com data, conta, valor, débito ou crédito e histórico.

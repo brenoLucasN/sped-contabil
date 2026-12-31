@@ -3,12 +3,23 @@ import collections
 import datetime as dt
 
 import entrada
-from comum import (NATUREZA, NATUREZA_TEXTO, VERSAO_LC, ErroEntrada, brl, dc, dma, fmt, limpar, meses,
+from comum import (NATUREZA, NATUREZA_TEXTO, VERSAO_LC, ErroEntrada, brl, codigo, dc, dma, fmt, limpar, meses,
                    para_centavos, para_data, sem_acento, so_doc)
 from entrada import cod, txt
 
 QUALIF = {"001": "SIGNATÁRIO DA ECD COM E-CNPJ OU E-PJ", "203": "DIRETOR", "205": "ADMINISTRADOR", "309": "PROCURADOR",
           "801": "EMPRESARIO", "900": "CONTADOR/CONTABILISTA"}
+
+
+class Erros(list):
+    """Lista de problemas que também os separa por etapa do preenchimento."""
+    etapa = "empresa"
+
+    def __init__(self):
+        super().__init__(); self.por = {}
+
+    def append(self, m):
+        self.por.setdefault(self.etapa, []).append(m); super().append(m)
 
 
 class Livro:
@@ -17,14 +28,14 @@ class Livro:
 
 
 def carregar(caminho):
-    d = entrada.ler(caminho); L = Livro(); L.erros = []
+    d = entrada.ler(caminho); L = Livro(); L.erros = Erros()
     L.emp = {sem_acento(txt(x, "campo")): x.get("valor") for x in d["empresa"]}
     for c, p, _ in entrada.EMPRESA:
         if L.emp.get(c) in (None, ""):
             L.emp[c] = p
-    L.dt_ini, L.dt_fin, L.dt_ex = (para_data(L.emp[c], f"empresa, {c}") for c in ("dt_ini", "dt_fin", "dt_ex_social"))
-    if L.dt_ini > L.dt_fin:
-        raise ErroEntrada("empresa: dt_ini é posterior a dt_fin")
+    for a, m in d["_problemas"]:
+        L.erros.etapa = {"centros_custo": "contas", "demonstracoes": "contas"}.get(a, a); L.erros.append(m)
+    L.erros.etapa = "empresa"
 
     def tenta(f, *a):
         try:
@@ -32,6 +43,12 @@ def carregar(caminho):
         except ErroEntrada as x:
             L.erros.append(str(x))
 
+    # datas vazias são pendência (ver pendencias.py), não erro de preenchimento
+    L.dt_ini, L.dt_fin, L.dt_ex = (tenta(para_data, L.emp[c], f"empresa, {c}", False) for c in ("dt_ini", "dt_fin", "dt_ex_social"))
+    L.conta_res = tenta(codigo, L.emp["conta_resultado"], "empresa, conta_resultado") or ""
+    if L.dt_ini and L.dt_fin and L.dt_ini > L.dt_fin:
+        L.erros.append("empresa: dt_ini é posterior a dt_fin")
+    L.erros.etapa = "contas"
     for x in d["contas"]:
         o = f"contas, linha {x['_l']}"
         c = tenta(cod, x, "codigo", "contas")
@@ -54,7 +71,7 @@ def carregar(caminho):
 
     def chave(x, aba):
         c, k = tenta(cod, x, "conta", aba), tenta(cod, x, "centro_custo", aba) or ""
-        if c is not None and (c not in L.contas or L.contas[c]["tipo"] != "A"):
+        if c is not None and L.contas and (c not in L.contas or L.contas[c]["tipo"] != "A"):
             L.erros.append(f"{aba}, linha {x['_l']}: conta {c!r} {'é sintética' if c in L.contas else 'não está no plano de contas'}")
         if k and k not in ccs:
             L.erros.append(f"{aba}, linha {x['_l']}: centro de custo {k!r} não cadastrado")
@@ -66,6 +83,7 @@ def carregar(caminho):
             L.erros.append(f"{aba}, linha {x['_l']}: dc deve ser D ou C")
         return 1 if s == "D" else -1
 
+    L.erros.etapa = "saldos_iniciais"
     for x in d["saldos_iniciais"]:
         k = chave(x, "saldos_iniciais")
         v = tenta(para_centavos, x.get("valor"), f"saldos_iniciais, linha {x['_l']}") or 0
@@ -77,6 +95,7 @@ def carregar(caminho):
     if t:
         L.erros.append(f"saldos iniciais não fecham: diferença de {brl(t)} {'devedora' if t > 0 else 'credora'}")
 
+    L.erros.etapa = "lancamentos"
     g = collections.OrderedDict()
     for x in d["lancamentos"]:
         o = f"lancamentos, linha {x['_l']}"
@@ -96,7 +115,7 @@ def carregar(caminho):
             L.erros.append(f"{o}: lançamento extemporâneo exige data_ext")
         if not txt(x, "historico"):
             L.erros.append(f"{o}: sem histórico")
-        if data and not L.dt_ini <= data <= L.dt_fin:
+        if data and L.dt_ini and L.dt_fin and not L.dt_ini <= data <= L.dt_fin:
             L.erros.append(f"{o}: data {data:%d/%m/%Y} fora do período do arquivo")
         if v is None or data is None:
             continue
@@ -110,9 +129,6 @@ def carregar(caminho):
             L.erros.append(f"lançamento {l['num']} de {l['data']:%d/%m/%Y} não fecha: diferença de {brl(s)} {'a débito' if s > 0 else 'a crédito'}")
     L.lctos = sorted(g.values(), key=lambda l: (l["data"], l["tipo"] == "E"))
     L.sig = d["signatarios"]; L.dem = d["demonstracoes"]
-    if L.erros:
-        lista = "\n  - ".join(L.erros[:60]) + (f"\n  ... e mais {len(L.erros) - 60}" if len(L.erros) > 60 else "")
-        raise ErroEntrada(f"{len(L.erros)} problema(s) na entrada:\n  - {lista}")
     return L
 
 
@@ -295,7 +311,10 @@ def demonstracoes(L, dre_ant):
 
 # ------------------------------------------------------------------ arquivo
 def montar(L, so_mov=False, dre_ant=None):
-    E = L.emp; g = lambda c: limpar(E.get(c))
+    E = L.emp
+    if sem_acento(E["cod_plan_ref"]) in ("nao", "n"):
+        E["cod_plan_ref"] = ""
+    g = lambda c: limpar(E.get(c))
     cnpj, nire, nome = so_doc(E["cnpj"], 14), so_doc(E["nire"], 11) if E["nire"] else "", g("nome")
     usadas = {k[0] for k in L.ini} | {p[0][0] for l in L.lctos for p in l["part"]}
     b0 = [["0000", "LECD", dma(L.dt_ini), dma(L.dt_fin), nome, cnpj, g("uf").upper(), so_doc(E["ie"], 1) if E["ie"] else "",

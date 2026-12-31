@@ -92,7 +92,15 @@ def para_centavos(v, onde=""):
     return int((d * 100).to_integral_value())
 
 
+def serial_excel(v):
+    """Data gravada em célula de texto volta do Excel como número de série."""
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and 20000 <= v <= 80000:
+        return dt.date(1899, 12, 30) + dt.timedelta(days=int(v))
+    return v
+
+
 def para_data(v, onde="", obrig=True):
+    v = serial_excel(v)
     if v is None or (isinstance(v, str) and not v.strip()):
         if obrig:
             raise ErroEntrada(f"{onde}: data não informada")

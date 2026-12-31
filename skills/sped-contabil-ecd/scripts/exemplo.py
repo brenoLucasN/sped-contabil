@@ -61,7 +61,8 @@ def dados(ano=2026):
         lanca(fim, "Tributos sobre o faturamento", ("3.1.02.001", trib, "D"), ("2.1.01.002", trib, "C"))
         lanca(fim, "Depreciação do mês", ("4.1.01.003", 200.00, "D"), ("1.2.01.010", 200.00, "C"))
     emp = dict(nome="EMPRESA FICTICIA DE TESTE LTDA", cnpj="11222333000181", uf="AM", cod_mun="1302603", municipio="MANAUS",
-               nire="13200000001", dt_arq="02/03/2020", dt_ini=f"01/01/{ano}", dt_fin=f"31/12/{ano}", dt_ex_social=f"31/12/{ano}", num_ord="6")
+               nire="13200000001", dt_arq="02/03/2020", dt_ini=f"01/01/{ano}", dt_fin=f"31/12/{ano}", dt_ex_social=f"31/12/{ano}", num_ord="6",
+               regime="Lucro Presumido", conta_resultado="2.3.02.001")
     sig = [("CONTADORA DE TESTE", "11144477735", "900", "", "AM000000", "AM", "contadora@exemplo.com", "92000000000",
             f"AM/{ano + 1}/1", dt.date(ano + 1, 12, 31), "N"),
            ("EMPRESA FICTICIA DE TESTE LTDA", "11222333000181", "001", "", "", "", "", "", "", None, "S")]

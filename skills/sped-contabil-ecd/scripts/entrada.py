@@ -35,12 +35,17 @@ EMPRESA = [
     ("dt_ex_social", "", "Data de encerramento do exercício social"),
     ("num_ord", "1", "Número do livro Diário (continua do livro anterior)"),
     ("nat_livr", "DIARIO GERAL", "Natureza do livro"),
-    ("cod_plan_ref", "", "1 Lucro Real | 2 Lucro Presumido | 5 imunes e isentas | vazio = sem mapeamento (ver references)"),
+    ("cod_plan_ref", "", "1 Lucro Real | 2 Lucro Presumido | 5 imunes e isentas | nao = decidiu não mapear agora"),
     ("ind_sit_ini_per", "0", "0 início normal | 1 abertura | 2 cisão/fusão/incorporação | 3 início da obrigatoriedade no ano"),
     ("ind_sit_esp", "", "Vazio, ou 1 cisão | 2 fusão | 3 incorporação | 4 extinção"),
     ("ind_grande_porte", "0", "1 se sujeita a auditoria independente"),
     ("ind_centralizada", "0", "0 centralizada | 1 descentralizada"),
     ("ind_mudanc_pc", "0", "1 se o plano de contas mudou em relação à ECD anterior"),
+    ("regime", "", "Lucro Real, Lucro Presumido, Simples Nacional, imune ou isenta"),
+    ("conta_resultado", "", "Conta do PL que recebe o lucro ou prejuízo no encerramento, ex.: lucros acumulados"),
+    ("encerramento", "anual", "anual ou trimestral"),
+    ("sem_saldo_abertura", "", "S somente se a empresa realmente começa o período sem saldo em nenhuma conta"),
+    ("meses_sem_movimento", "", "Meses confirmados sem nenhum lançamento, ex.: 05/2026, 06/2026"),
     ("nivel_demonstracao", "3", "Nível do plano que vira linha de detalhe no balanço e na DRE"),
 ]
 
@@ -65,24 +70,26 @@ def _abas_csv(pasta):
 
 
 def ler(caminho):
-    """-> {aba: [dict(coluna: valor, _l: nº da linha)]}"""
-    out = {a: [] for a in ABAS}
+    """-> {aba: [dict(coluna: valor, _l: nº da linha)], "_problemas": [(aba, texto)]}
+
+    Não para no que falta: quem chama decide, para poder listar tudo de uma vez."""
+    out = {a: [] for a in ABAS}; out["_problemas"] = []; ignoradas = []
     for nome, linhas in (_abas_csv if os.path.isdir(caminho) else _abas_xlsx)(caminho):
         if nome not in ABAS:
-            continue
+            ignoradas.append(nome); continue
         it = iter(linhas)
         cab = [sem_acento(c).replace(" ", "_") if c is not None else "" for c in next(it, [])]
         falta = [c for c in OBRIG.get(nome, []) if c not in cab]
         if falta:
-            raise ErroEntrada(f"aba {nome}: faltam as colunas {', '.join(falta)}")
+            out["_problemas"].append((nome, f"faltam as colunas {', '.join(falta)} na aba {nome}")); continue
         for n, l in enumerate(it, 2):
             if any(v not in (None, "") for v in l):
                 d = {c: v for c, v in zip(cab, l) if c}
                 d["_l"] = n
                 out[nome].append(d)
-    for a in ("empresa", "contas", "lancamentos", "signatarios"):
-        if not out[a]:
-            raise ErroEntrada(f"aba {a} ausente ou vazia")
+    if ignoradas and not any(out[a] for a in ABAS):
+        raise ErroEntrada("nenhuma aba no formato da skill (encontrei: " + ", ".join(ignoradas[:8]) + "). "
+                          "Converta os dados para a planilha criada por 'modelo'")
     return out
 
 

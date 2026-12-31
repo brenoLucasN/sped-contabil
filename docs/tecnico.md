@@ -14,7 +14,8 @@ Requer Python 3 e `openpyxl` (`pip install openpyxl`).
 ```bash
 cd skills/sped-contabil-ecd/scripts
 python ecd.py modelo exemplo.xlsx --exemplo                      # empresa fictícia
-python ecd.py gerar exemplo.xlsx ECD.txt --encerrar 2.3.02.001
+python ecd.py pendencias exemplo.xlsx                            # o que falta e o que confirmar
+python ecd.py gerar exemplo.xlsx ECD.txt
 python ecd.py validar ECD.txt --json erros.json
 python ecd.py resumo ECD.txt
 python ecd.py aproveitar ECD.txt proximo-ano.xlsx
@@ -22,7 +23,9 @@ python ecd.py aproveitar ECD.txt proximo-ano.xlsx
 
 `gerar` aceita uma planilha ou uma pasta com um CSV por aba. Opções: `--encerrar CONTA_PL`, `--trimestral`, `--so-movimentadas` e `--anterior ECD.txt`.
 
-Código de saída: 0 sem erros, 1 com erros de validação, 2 quando a entrada impede a execução.
+`gerar` se recusa a rodar enquanto houver pendência. Mês sem lançamento e falta de saldo de abertura exigem confirmação na aba `empresa` (`meses_sem_movimento` e `sem_saldo_abertura`).
+
+Código de saída: 0 sem erros ou pendências, 1 com erros de validação ou pendências, 2 quando a entrada impede a execução.
 
 ## Arquivos
 
@@ -31,6 +34,7 @@ Código de saída: 0 sem erros, 1 com erros de validação, 2 quando a entrada i
 | `SKILL.md` | instruções que o Claude segue |
 | `scripts/ecd.py` | linha de comando |
 | `scripts/entrada.py` | leitura e modelo da planilha |
+| `scripts/pendencias.py` | etapas prontas, o que falta e o que confirmar |
 | `scripts/gerar.py` | montagem do arquivo e das demonstrações |
 | `scripts/validar.py` | regras de conferência |
 | `references/` | obrigação e prazos, plano referencial, erros e correções |
