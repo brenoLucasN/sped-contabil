@@ -69,12 +69,12 @@ COLUNAS = {
     "saldos_iniciais": [("conta", "Conta", 18, "c", 1, "Código da conta analítica"), ("", "Nome (automático)", 44, "a", 0, "Preenchido pelo plano de contas"),
                         ("centro_custo", "Centro de custo", 16, "c", 0, "Só se a empresa usa"),
                         ("debito", "Saldo devedor", 18, "v", 1, "Preencha devedor OU credor"), ("credito", "Saldo credor", 18, "v", 1, "Preencha devedor OU credor")],
-    "lancamentos": [("numero", "Nº", 12, "c", 1, "O mesmo número em todas as linhas do lançamento"), ("data", "Data", 12, "d", 1, ""),
-                    ("conta", "Conta", 16, "c", 1, "Código da conta analítica"), ("", "Nome (automático)", 34, "a", 0, "Preenchido pelo plano de contas"),
+    "lancamentos": [("numero", "Nº", 11, "c", 1, "O mesmo número em todas as linhas do lançamento"), ("data", "Data", 14, "d", 1, ""),
+                    ("conta", "Conta", 16, "c", 1, "Código da conta analítica"), ("", "Nome (automático)", 38, "a", 0, "Preenchido pelo plano de contas"),
                     ("centro_custo", "Centro de custo", 15, "c", 0, "Só se a empresa usa"),
-                    ("debito", "Débito", 16, "v", 1, "Débito OU crédito em cada linha"), ("credito", "Crédito", 16, "v", 1, "Débito OU crédito em cada linha"),
-                    ("historico", "Histórico", 52, "t", 1, ""), ("tipo", "Tipo", 15, "l:tipo_lcto", 0, "Vazio = Normal"),
-                    ("documento", "Documento", 16, "c", 0, "Nota, recibo etc."), ("data_ext", "Data do fato", 14, "d", 0, "Só para lançamento extemporâneo")],
+                    ("debito", "Débito", 18, "v", 1, "Débito OU crédito em cada linha"), ("credito", "Crédito", 18, "v", 1, "Débito OU crédito em cada linha"),
+                    ("historico", "Histórico", 52, "t", 1, ""), ("tipo", "Tipo", 18, "l:tipo_lcto", 0, "Vazio = Normal"),
+                    ("documento", "Documento", 16, "c", 0, "Nota, recibo etc."), ("data_ext", "Data do fato", 17, "d", 0, "Só para lançamento extemporâneo")],
     "signatarios": [("nome", "Nome", 38, "t", 1, ""), ("cpf_cnpj", "CPF ou CNPJ", 20, "c", 1, "CNPJ quando a empresa assina com e-CNPJ"),
                     ("cod_assin", "Assina como", 26, "l:cod_assin", 1, ""), ("responsavel", "Responsável pela empresa", 16, "l:responsavel", 1, "Sim para uma pessoa só. O contador não pode"),
                     ("crc", "CRC", 16, "c", 0, "Obrigatório para o contador"), ("uf_crc", "UF do CRC", 11, "t", 0, "Obrigatório para o contador"),
@@ -351,7 +351,7 @@ def _aba_tabela(ws, aba, linhas, plano):
     _titulo(ws, *TITULOS[aba][1:], len(cols))
     for i, (k, rot, w, fm, ob, ajuda) in enumerate(cols, 1):
         x = ws.cell(CAB, i, rot + (" *" if ob else "")); x.fill = p(AZUL if ob else MEDIO)
-        x.font = f(bold=True, color="FFFFFF"); x.alignment = Alignment(vertical="center", horizontal={"v": "right", "d": "center"}.get(fm, "left"), indent=0 if fm in ("v", "d") else 1, wrap_text=True)
+        x.font = f(bold=True, color="FFFFFF"); x.alignment = Alignment(vertical="center", horizontal={"v": "right", "d": "center"}.get(fm, "left"), indent={"v": 2, "d": 0}.get(fm, 1), wrap_text=True)   # recuo: a seta do filtro cobre a borda direita
         if ajuda:
             x.comment = Comment(ajuda, "SPED Contábil", width=260, height=70)
         ws.column_dimensions[L(i)].width = w
@@ -395,6 +395,11 @@ def _aba_tabela(ws, aba, linhas, plano):
             x = ws[cel]; x.value = v; x.font = f(bold=bool(neg)); x.number_format = "#,##0.00"; x.alignment = Alignment(horizontal="right", vertical="center")
         for cond, cor, fundo in ((f"${D}$4=0", "1E6B34", "E3F2E6"), (f"${D}$4<>0", "9B1C1C", "FBE3E0")):
             ws.conditional_formatting.add(f"{D}4:{C}4", FormulaRule(formula=[cond], font=f(bold=True, color=cor), fill=p(fundo)))
+        if aba == "lancamentos":                # acompanha o filtro; o total acima é sempre do livro inteiro
+            for r, (rot, col) in enumerate((("Débito do que está filtrado", D), ("Crédito do que está filtrado", C)), 3):
+                x = ws[f"{H}{r}"]; x.value = rot; x.font = f(color=CINZA, size=9); x.alignment = Alignment(horizontal="right", vertical="center")
+                x = ws.cell(r, pos["credito"] + 2, f"=SUBTOTAL(109,{col}{DADOS}:{col}{fim})")
+                x.font = f(bold=True, color=AZUL); x.number_format = "#,##0.00"; x.alignment = Alignment(horizontal="right", vertical="center")
         if n <= 5000:                           # em volumes grandes, essa busca deixa o Excel lento
             ct = L(pos["conta"])
             ws.conditional_formatting.add(f"{ct}{DADOS}:{L(auto)}{fim}", FormulaRule(
@@ -404,8 +409,7 @@ def _aba_tabela(ws, aba, linhas, plano):
             formula=[f"AND($A{DADOS}<>\"\",$A{DADOS}<>$A{DADOS - 1})"], border=Border(top=Side(style="thin", color=MEDIO))))
     ws.freeze_panes = ws.cell(DADOS, 2 if aba == "contas" else 1)
     ws.print_area = f"A1:{L(len(cols))}{max(CAB + n, CAB + 10)}"
-    if n:
-        ws.auto_filter.ref = f"A{CAB}:{L(len(cols))}{fim}"
+    ws.auto_filter.ref = f"A{CAB}:{L(len(cols))}{fim}"
 
 
 def _niveis(linhas):

@@ -99,6 +99,9 @@ def atualizar(caminho, etapas, L=None):
     if fx:
         return f"a aba Início não foi atualizada: há fórmulas nos dados ({', '.join(fx[:3])}). Cole como valores."
     desenhar(wb[INICIO], etapas)
+    for nome, *_ in list(TITULOS.values())[1:]:   # planilhas criadas antes de o filtro existir em todas as abas
+        if nome in wb.sheetnames and not wb[nome].auto_filter.ref and wb[nome].max_row >= DADOS:
+            ws = wb[nome]; ws.auto_filter.ref = f"A{DADOS - 1}:{ws.cell(1, ws.max_column).column_letter}{ws.max_row}"
     if L is not None and L.contas:
         for aba in ("saldos_iniciais", "lancamentos"):
             ks = [c[0] for c in COLUNAS[aba]]; ct = ks.index("conta"); au = [c[3] for c in COLUNAS[aba]].index("a")

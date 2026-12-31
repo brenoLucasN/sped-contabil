@@ -68,6 +68,8 @@ Nas outras abas, os totais conferem débito e crédito, e conta que não existe 
 
 ![Aba Lançamentos, com totais e uma conta não cadastrada em destaque](docs/img/lancamentos.png)
 
+**Muitos itens?** Use as setas de filtro nos cabeçalhos para ver só uma conta, um mês ou um histórico. Em Lançamentos, o topo soma o débito e o crédito do que está filtrado. Filtrar não tira nada da ECD: o arquivo sempre sai com tudo.
+
 **Precisou parar?** Guarde a planilha. Outro dia, anexe em um chat novo e continue de onde estava.
 
 *Imagens com dados de uma empresa fictícia.*
