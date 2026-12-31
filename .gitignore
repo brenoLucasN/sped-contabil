@@ -3,8 +3,10 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Dados contábeis nunca devem entrar no repositório
+# Dados contábeis e fiscais nunca devem entrar no repositório
 *.txt
 *.csv
 *.xlsx
 *.xls
+*.xml
+*.zip

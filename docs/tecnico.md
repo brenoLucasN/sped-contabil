@@ -7,7 +7,7 @@ claude plugin marketplace add brenoLucasN/sped-contabil
 claude plugin install sped-contabil-ecd@sped-contabil
 ```
 
-## Linha de comando, sem o Claude
+## SPED Contábil: linha de comando
 
 Requer Python 3 e `openpyxl` (`pip install openpyxl`).
 
@@ -52,3 +52,28 @@ Código de saída: 0 sem erros ou pendências, 1 com erros de validação ou pen
 - **Confere:** as principais regras do manual para o livro G. Passar aqui não garante aprovação no PGE.
 
 Os scripts não acessam a rede: só leem e gravam os arquivos indicados.
+
+# SPED Fiscal: códigos de item
+
+```bash
+cd skills/sped-fiscal-itens/scripts
+python efd.py exemplo pasta_exemplo
+python efd.py conferir conferencia.xlsx --efd EFD.txt --xml notas.zip --cadastro produtos.csv
+python efd.py corrigir EFD.txt conferencia.xlsx EFD_corrigida.txt    # --retificadora, se já foi transmitida
+python efd.py validar EFD.txt                                        # --exigir-0221, se o estado exige
+```
+
+| Arquivo | Papel |
+|---|---|
+| `scripts/arquivo.py` | leitura e gravação da EFD, e posição do código de item em cada registro |
+| `scripts/notas.py` | XML de NF-e e NFC-e, e cadastro de produtos |
+| `scripts/conferir.py` | cruzamento e sugestões |
+| `scripts/planilha.py` | planilha de decisões |
+| `scripts/corrigir.py` | aplica as decisões e recusa o que criaria erro novo |
+| `scripts/validar.py` | regras de item, unidades e contadores |
+
+- **Como sugere:** código de barras, depois código igual sem zeros e pontuação, depois descrição parecida com o mesmo NCM. Sugestão nunca é aplicada sozinha.
+- **Troca de código:** alcança todos os registros com código de item, incluindo blocos C, D, E, G, H, K e 1. Linhas repetidas de K200 e H010 são somadas.
+- **Leiautes:** 017 a 021. O campo COD_PROD do C180, novo no 021, não é conferido.
+- **Notas canceladas** são ignoradas quando o XML do evento está na mesma pasta.
+- **Auditoria:** cada alteração vai para um CSV ao lado do arquivo corrigido.

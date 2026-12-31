@@ -1,12 +1,12 @@
 {
   "name": "sped-contabil",
   "owner": { "name": "Breno Lucas" },
-  "metadata": { "description": "Plugin para gerar e conferir o SPED Contábil (ECD) com o Claude" },
+  "metadata": { "description": "SPED Contábil (ECD) e SPED Fiscal (EFD ICMS/IPI) com o Claude" },
   "plugins": [
     {
       "name": "sped-contabil-ecd",
       "source": "./",
-      "description": "Gera, confere e corrige o SPED Contábil (ECD, Leiaute 9, livro G)."
+      "description": "Gera e confere o SPED Contábil (ECD) e corrige códigos de produto divergentes no SPED Fiscal (EFD ICMS/IPI)."
     }
   ]
 }
